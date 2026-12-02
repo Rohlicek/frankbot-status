@@ -30,6 +30,49 @@ status-website:
     - title: frankbot.app
       href: https://frankbot.app
   theme: dark
+  logoUrl: https://frankbot.app/favicon.png
+  favicon: https://frankbot.app/favicon.png
+  # VULTURE's Plum Ink palette (web-next/src/styles/globals.css, dark): ground, surface, pink accent, live teal,
+  # good/warn/danger. Overrides Upptime's dark theme variables, so the page matches frankbot.app.
+  css: |
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    :root {
+      --body-background-color: #130d18;
+      --body-text-color: #f6eff7;
+      --card-background-color: #1d1424;
+      --card-border-color: rgb(92 66 108 / 0.55);
+      --nav-background-color: #1d1424;
+      --nav-border-bottom-color: #46344f;
+      --nav-current-border-bottom-color: #ff5a92;
+      --up-border-left-color: #37c97c;
+      --down-border-left-color: #f97a87;
+      --down-background-color: #3a1823;
+      --degraded-border-left-color: #f4a72a;
+      --tag-color: #130d18;
+      --tag-up-background-color: #37c97c;
+      --tag-down-background-color: #f97a87;
+      --tag-degraded-background-color: #f4a72a;
+      --change-background-color: #f4a72a;
+      --error-button-border-color: #b81d5c;
+      --error-button-background-color: #d42a6e;
+      --error-button-color: #ffffff;
+      --submit-button-border-color: #b81d5c;
+      --submit-button-background-color: #d42a6e;
+      --submit-button-color: #ffffff;
+      --graph-opacity: 1;
+      --graph-filter: hue-rotate(115deg) saturate(1.2);
+    }
+    body {
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(60rem 30rem at 0% -10%, rgb(255 90 146 / 0.14), transparent 60%),
+        radial-gradient(50rem 28rem at 100% -10%, rgb(150 80 220 / 0.12), transparent 60%),
+        #130d18;
+      background-attachment: fixed;
+    }
+    a { color: #ff5a92; }
+    article, section > div, .card { border-radius: 12px; }
+    nav img, header img { border-radius: 8px; }
 
 assignees:
   - Rohlicek
