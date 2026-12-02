@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrankBot Status</title>
+<meta name="description" content="Is Frank down, or is it just you? Live status of FrankBot, the VULTURE dashboard and everything behind them.">
+<meta name="theme-color" content="#130d18">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
+<!--
+  status.frankbot.app — a hand-built page in the landing page's language (web-next: Plum Ink tokens, the
+  pill nav, the hero with the wing mark, kicker + display headings, raised cards). The checks themselves are
+  Upptime's (GitHub Actions, every 5 minutes); this page only READS its committed data:
+    history/summary.json   status, uptime and response time per check, minutes down per day
+    issues (label status)  the incidents Upptime opens and closes
+  Source of truth: frankbot monorepo ops/status/site/. Published on the `pages` branch of Rohlicek/frankbot-status.
+-->
+<style>
+:root {
+  --ground: #130d18; --surface: #1d1424; --raised: #281c31; --overlay: #31233b;
+  --border: rgb(92 66 108 / 0.55); --border-strong: #46344f; --bevel: rgb(255 255 255 / 0.05);
+  --fg: #f6eff7; --muted: #bcaac2; --faint: #8f7d98;
+  --accent: #ff5a92; --accent-fill: #d42a6e; --accent-fill-hover: #de3579; --accent-soft: rgb(255 90 146 / 0.11);
+  --live: #3ec9ba; --live-soft: rgb(62 201 186 / 0.11);
+  --good: #37c97c; --good-soft: rgb(55 201 124 / 0.12);
+  --warn: #f4a72a; --warn-soft: rgb(244 167 42 / 0.12);
+  --danger: #f97a87; --danger-soft: rgb(249 122 135 / 0.12);
+  --empty: rgb(92 66 108 / 0.35);
+  --radius: 16px;
+}
+* { box-sizing: border-box; }
+html { background: var(--ground); color-scheme: dark; }
+body {
+  margin: 0; min-height: 100vh; color: var(--fg); background: var(--ground);
+  font: 400 15px/1.55 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased; font-feature-settings: "cv11", "ss01";
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* ---------- atmosphere: the landing's plum sky, aurora glows and stars ---------- */
+.sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.sky::before, .sky::after { content: ""; position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; }
+.sky::before { width: 60vw; height: 40vh; left: -10vw; top: -18vh; background: radial-gradient(closest-side, rgb(255 90 146 / .35), transparent); animation: drift 18s ease-in-out infinite alternate; }
+.sky::after  { width: 55vw; height: 38vh; right: -12vw; top: -16vh; background: radial-gradient(closest-side, rgb(140 90 255 / .30), transparent); animation: drift 22s ease-in-out infinite alternate-reverse; }
+.aurora { position: absolute; width: 40vw; height: 26vh; left: 20vw; top: -14vh; border-radius: 50%; filter: blur(80px); background: radial-gradient(closest-side, rgb(62 201 186 / .18), transparent); }
+.stars { position: absolute; inset: 0; }
+.stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; opacity: .5; animation: twinkle var(--t, 5s) ease-in-out infinite; }
+@keyframes drift { to { transform: translate(4vw, 3vh) scale(1.08); } }
+@keyframes twinkle { 50% { opacity: .12; } }
+
+.wrap { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; padding: 0 40px; }
+
+/* ---------- header: wordmark, pill nav, one button — as on frankbot.app ---------- */
+header { position: sticky; top: 0; z-index: 10; padding-top: 12px; }
+.bar {
+  display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 8px 0 12px;
+  border-radius: 999px; transition: background .2s, box-shadow .2s, border-color .2s; border: 1px solid transparent;
+}
+header.stuck .bar { background: rgb(29 20 36 / .78); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border-color: var(--border); box-shadow: 0 10px 30px -18px rgb(0 0 0 / .8); }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; letter-spacing: -.02em; }
+.mark { display: inline-block; background: currentColor; -webkit-mask: url(vulture-mask.png) center / contain no-repeat; mask: url(vulture-mask.png) center / contain no-repeat; }
+.brand .mark { width: 30px; height: 30px; color: var(--fg); }
+nav.links { display: flex; gap: 2px; margin: 0 auto; }
+nav.links a { padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--muted); transition: color .15s, background .15s; }
+nav.links a:hover { color: var(--fg); background: rgb(255 255 255 / .04); }
+nav.links a[aria-current] { color: var(--fg); background: rgb(255 255 255 / .09); }
+nav.links .sep { width: 1px; height: 18px; background: var(--border-strong); margin: auto 10px; }
+.btn-ghost { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--surface); border: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--bevel); transition: border-color .15s, background .15s; }
+.btn-ghost:hover { border-color: var(--border-strong); background: var(--raised); }
+
+/* ---------- hero ---------- */
+.hero { text-align: center; padding: 72px 0 64px; }
+.hero .logo { width: 96px; height: 96px; margin: 0 auto 26px; position: relative; animation: float 6s ease-in-out infinite; }
+.hero .logo .mark { width: 100%; height: 100%; color: var(--accent); filter: drop-shadow(0 10px 30px rgb(255 90 146 / .45)); }
+.hero .logo::after { content: ""; position: absolute; inset: -30%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 90 146 / .22), transparent); }
+@keyframes float { 50% { transform: translateY(-4px); } }
+.kicker { font-weight: 700; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.hero .kicker { font-size: 22px; letter-spacing: .06em; color: var(--fg); }
+h1 { margin: 10px 0 0; font-weight: 800; font-size: clamp(40px, 7vw, 76px); line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
+.lede { max-width: 640px; margin: 22px auto 0; color: var(--muted); font-size: 18px; text-wrap: pretty; }
+.pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 30px; }
+.pill { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px; border-radius: 999px; background: var(--raised); border: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--bevel); font-size: 14px; color: var(--muted); }
+.pill b { color: var(--fg); font-weight: 600; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 0 rgb(62 201 186 / .6); animation: ping 2.4s ease-out infinite; flex: none; }
+.dot.down { background: var(--danger); animation-name: ping-red; }
+.dot.slow { background: var(--warn); animation: none; }
+@keyframes ping { 0% { box-shadow: 0 0 0 0 rgb(62 201 186 / .55); } 70%, 100% { box-shadow: 0 0 0 7px rgb(62 201 186 / 0); } }
+@keyframes ping-red { 0% { box-shadow: 0 0 0 0 rgb(249 122 135 / .55); } 70%, 100% { box-shadow: 0 0 0 7px rgb(249 122 135 / 0); } }
+
+/* ---------- sections ---------- */
+section { padding: 48px 0; }
+.head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 26px; }
+h2 { margin: 8px 0 0; font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -.035em; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
+.seg button { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--overlay); color: var(--fg); box-shadow: inset 0 1px 0 var(--bevel); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.card {
+  position: relative; overflow: hidden; padding: 22px 24px 20px; border-radius: var(--radius);
+  background: linear-gradient(180deg, rgb(40 28 49 / .72), rgb(29 20 36 / .72)); border: 1px solid var(--border);
+  box-shadow: inset 0 1px 0 var(--bevel); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  transition: border-color .2s, transform .2s;
+}
+.card:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+.card::after { content: ""; position: absolute; right: -40px; bottom: -60px; width: 160px; height: 160px; border-radius: 50%; background: radial-gradient(closest-side, var(--glow, rgb(255 90 146 / .10)), transparent); pointer-events: none; }
+.card.is-down { --glow: rgb(249 122 135 / .18); border-color: rgb(249 122 135 / .45); }
+.row { display: flex; align-items: center; gap: 14px; }
+.ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--raised); border: 1px solid var(--border); color: var(--fg); box-shadow: inset 0 1px 0 var(--bevel); }
+.ico svg { width: 19px; height: 19px; }
+.name { font-weight: 650; font-size: 17px; letter-spacing: -.015em; }
+.sub { color: var(--muted); font-size: 13.5px; margin-top: 1px; }
+.chip { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 650; }
+.chip.up { color: var(--good); background: var(--good-soft); }
+.chip.down { color: var(--danger); background: var(--danger-soft); }
+.chip.slow { color: var(--warn); background: var(--warn-soft); }
+.chip .dot { width: 7px; height: 7px; }
+.chip.up .dot { background: var(--good); }
+
+.bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; height: 34px; margin: 20px 0 8px; }
+.bars i { display: block; border-radius: 3px; background: var(--good); opacity: .88; transition: transform .15s, opacity .15s; transform-origin: bottom; }
+.bars i:hover { transform: scaleY(1.12); opacity: 1; }
+.bars i.none { background: var(--empty); opacity: 1; }
+.bars i.minor { background: var(--warn); }
+.bars i.major { background: var(--danger); }
+.scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--faint); }
+.stats { display: flex; gap: 22px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13.5px; color: var(--muted); }
+.stats b { color: var(--fg); font-weight: 650; }
+
+.tip { position: fixed; z-index: 50; pointer-events: none; padding: 7px 11px; border-radius: 10px; font-size: 12.5px; background: var(--overlay); border: 1px solid var(--border-strong); box-shadow: 0 12px 30px -12px rgb(0 0 0 / .8); opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; white-space: nowrap; }
+.tip.on { opacity: 1; transform: none; }
+
+/* incidents */
+.list { border-radius: var(--radius); border: 1px solid var(--border); background: rgb(29 20 36 / .7); overflow: hidden; }
+.inc { display: flex; gap: 14px; align-items: flex-start; padding: 18px 22px; border-top: 1px solid var(--border); }
+.inc:first-child { border-top: 0; }
+.inc .when { margin-left: auto; flex: none; color: var(--faint); font-size: 13px; }
+.inc .t { font-weight: 600; }
+.inc .d { color: var(--muted); font-size: 13.5px; }
+.empty { display: flex; align-items: center; gap: 14px; padding: 22px; color: var(--muted); }
+.empty .ico { color: var(--good); }
+
+footer { padding: 56px 0 64px; color: var(--faint); font-size: 13.5px; }
+footer .wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--border); padding-top: 28px; }
+footer .mark { width: 22px; height: 22px; color: var(--accent); }
+footer a { color: var(--muted); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+footer a:hover { color: var(--fg); }
+footer .right { margin-left: auto; }
+
+.skel { background: linear-gradient(90deg, var(--surface), var(--raised), var(--surface)); background-size: 200% 100%; animation: sh 1.4s linear infinite; border-radius: var(--radius); height: 196px; border: 1px solid var(--border); }
+@keyframes sh { to { background-position: -200% 0; } }
+
+@media (max-width: 900px) {
+  nav.links { display: none; }
+  .bar { justify-content: space-between; }
+  .grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  body { font-size: 14px; }
+  .wrap { padding: 0 16px; }
+  .hero { padding: 40px 0 36px; }
+  .hero .logo { width: 64px; height: 64px; margin-bottom: 18px; }
+  .hero .kicker { font-size: 16px; }
+  .lede { font-size: 15.5px; margin-top: 14px; }
+  .pills { margin-top: 22px; }
+  .pill { min-height: 30px; font-size: 13px; padding: 4px 11px; }
+  section { padding: 32px 0; }
+  .card { padding: 18px 16px 16px; }
+  .bars { gap: 2px; height: 30px; }
+  .stats { gap: 16px; flex-wrap: wrap; }
+  .inc { padding: 16px; flex-wrap: wrap; }
+  .inc .when { margin-left: 54px; }
+  footer .right { margin-left: 0; width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><div class="aurora"></div><div class="stars" id="stars"></div></div>
+
+<header id="top">
+  <div class="wrap">
+    <div class="bar">
+      <a class="brand" href="https://frankbot.app/"><span class="mark" aria-hidden="true"></span>FrankBot</a>
+      <nav class="links" aria-label="FrankBot">
+        <a href="https://frankbot.app/">Home</a>
+        <a href="https://frankbot.app/leagues">Leagues</a>
+        <a href="https://frankbot.app/features">Features</a>
+        <a href="https://frankbot.app/commands">Commands</a>
+        <span class="sep" aria-hidden="true"></span>
+        <a href="https://frankbot.app/patch-notes">Patch notes</a>
+        <a href="./" aria-current="page">Status</a>
+      </nav>
+      <a class="btn-ghost" href="https://frankbot.app/">Open FrankBot <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="logo"><span class="mark" aria-hidden="true"></span></div>
+    <div class="kicker">FrankBot status</div>
+    <h1 id="headline">Checking on Frank…</h1>
+    <p class="lede">Every part of FrankBot is checked every 5 minutes from outside our server. If something breaks, it shows up here first.</p>
+    <div class="pills" id="pills">
+      <span class="pill"><span class="dot slow"></span>Loading checks</span>
+    </div>
+  </div>
+
+  <section aria-labelledby="svc-title">
+    <div class="head">
+      <div><div class="kicker">Services</div><h2 id="svc-title">What we keep an eye on.</h2></div>
+      <div class="seg" role="group" aria-label="Uptime period">
+        <button type="button" data-p="Day">24h</button>
+        <button type="button" data-p="Week">7d</button>
+        <button type="button" data-p="Month" aria-pressed="true">30d</button>
+        <button type="button" data-p="Year">1y</button>
+      </div>
+    </div>
+    <div class="grid" id="grid">
+      <div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="inc-title">
+    <div class="head"><div><div class="kicker">Incidents</div><h2 id="inc-title">Recent hiccups.</h2></div></div>
+    <div class="list" id="incidents"><div class="empty">Loading incidents…</div></div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="mark" aria-hidden="true"></span>
+    <span>FrankBot · <a href="https://frankbot.app/">VULTURE</a></span>
+    <span class="right">Checked by <a href="https://github.com/Rohlicek/frankbot-status">Upptime</a> on GitHub, every 5 minutes · <span id="updated">—</span></span>
+  </div>
+</footer>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+(() => {
+  const REPO = "Rohlicek/frankbot-status";
+  const RAW = `https://raw.githubusercontent.com/${REPO}/master`;
+  /* monitoring began here: days before it are grey, not "100% up" */
+  const START = "2026-12-02";
+  const DAYS = () => (matchMedia("(max-width: 600px)").matches ? 45 : 90);
+
+  const ICON = {
+    dashboard: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/>',
+    api: '<path d="M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z"/>',
+    bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13v2M15 13v2M2 14h2M20 14h2"/>',
+    ocr: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/>',
+    db: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    lab: '<path d="M9 3h6M10 3v6L4.5 19A2 2 0 0 0 6.3 22h11.4a2 2 0 0 0 1.8-3L14 9V3M7 15h10"/>',
+    scale: '<path d="M12 3v18M7 21h10M3 7h18M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    alert: '<path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  };
+  /* what each check is, in members' words */
+  const META = {
+    "vulture-dashboard": ["dashboard", "frankbot.app, the VULTURE dashboard"],
+    "api": ["api", "What the dashboard and Frank talk to"],
+    "frank-discord-bot": ["bot", "Frank himself, connected to Discord"],
+    "roster-scanner-ocr": ["ocr", "Reads roster and artifact screenshots"],
+    "database": ["db", "Where builds, rosters and leagues live"],
+    "playground": ["lab", "next.frankbot.app, where new things are tested"],
+    "justice": ["scale", "justice.frankbot.app, the JUSTICE game"],
+  };
+  const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let period = "Month", data = null;
+
+  /* stars, scattered once */
+  const sky = $("stars");
+  for (let i = 0; i < 90; i++) {
+    const s = document.createElement("i");
+    s.style.left = Math.random() * 100 + "%"; s.style.top = Math.random() * 100 + "%";
+    const z = Math.random() < 0.15 ? 3 : Math.random() < 0.5 ? 2 : 1;
+    s.style.width = s.style.height = z + "px";
+    s.style.opacity = (0.15 + Math.random() * 0.5).toFixed(2);
+    s.style.setProperty("--t", (3 + Math.random() * 6).toFixed(1) + "s");
+    s.style.animationDelay = (-Math.random() * 6).toFixed(1) + "s";
+    sky.appendChild(s);
+  }
+  const header = $("top");
+  addEventListener("scroll", () => header.classList.toggle("stuck", scrollY > 8), { passive: true });
+
+  const ymd = (d) => d.toISOString().slice(0, 10);
+  const ago = (iso) => {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 90) return "just now";
+    if (s < 3600) return Math.round(s / 60) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago";
+    return Math.round(s / 86400) + " d ago";
+  };
+  const fmtDay = (d) => new Date(d + "T00:00:00Z").toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+  const SLOW_MS = 2500;
+  const state = (s) => (s.status === "down" ? "down" : s.status === "degraded" || (s["time" + period] || s.time) > SLOW_MS ? "slow" : "up");
+
+  function bars(s) {
+    const n = DAYS(), out = [], today = new Date();
+    for (let i = n - 1; i >= 0; i--) {
+      const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - i));
+      const key = ymd(d);
+      const down = (s.dailyMinutesDown || {})[key] || 0;
+      let cls = "", label;
+      if (key < START) { cls = "none"; label = `${fmtDay(key)} · before monitoring`; }
+      else if (down === 0) label = `${fmtDay(key)} · no downtime`;
+      else { cls = down < 30 ? "minor" : "major"; label = `${fmtDay(key)} · down ${down} min`; }
+      out.push(`<i class="${cls}" data-tip="${esc(label)}"></i>`);
+    }
+    return out.join("");
+  }
+
+  function render() {
+    if (!data) return;
+    const sites = data;
+    const down = sites.filter((s) => state(s) === "down"), slow = sites.filter((s) => state(s) === "slow");
+    $("headline").textContent = down.length ? (down.length === 1 ? `${down[0].name} is down.` : `${down.length} things are down.`)
+      : slow.length ? "Up, but a bit slow." : "Everything's up.";
+    const avg = Math.round(sites.reduce((a, s) => a + (s.timeDay || s.time || 0), 0) / sites.length);
+    const bot = sites.find((s) => s.slug === "frank-discord-bot");
+    $("pills").innerHTML =
+      `<span class="pill"><span class="dot ${down.length ? "down" : slow.length ? "slow" : ""}"></span><b>${sites.length - down.length}/${sites.length}</b> systems up</span>` +
+      (bot ? `<span class="pill">Frank is <b style="color:var(--${state(bot) === "down" ? "danger" : "live"})">${state(bot) === "down" ? "offline" : "online"}</b></span>` : "") +
+      `<span class="pill tabular">Avg response <b>${avg} ms</b></span>`;
+
+    const label = { Day: "24h", Week: "7 days", Month: "30 days", Year: "year" }[period];
+    $("grid").innerHTML = sites.map((s) => {
+      const [ic, sub] = META[s.slug] || ["dashboard", new URL(s.url).host];
+      const st = state(s);
+      const chip = st === "down" ? '<span class="chip down"><span class="dot down"></span>Down</span>'
+        : st === "slow" ? '<span class="chip slow"><span class="dot slow"></span>Slow</span>'
+        : '<span class="chip up"><span class="dot"></span>Up</span>';
+      return `<article class="card ${st === "down" ? "is-down" : ""}">
+        <div class="row"><span class="ico">${svg(ic)}</span><div><div class="name">${esc(s.name)}</div><div class="sub">${esc(sub)}</div></div>${chip}</div>
+        <div class="bars" aria-label="Daily uptime, last ${DAYS()} days">${bars(s)}</div>
+        <div class="scale"><span>${DAYS()} days ago</span><span>Today</span></div>
+        <div class="stats tabular"><span>Uptime (${label}) <b>${esc(s["uptime" + period] || s.uptime)}</b></span><span>Response <b>${s["time" + period] || s.time} ms</b></span></div>
+      </article>`;
+    }).join("");
+  }
+
+  async function load() {
+    try {
+      const r = await fetch(`${RAW}/history/summary.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json();
+      render();
+    } catch {
+      $("headline").textContent = "Can't reach the status data.";
+      $("grid").innerHTML = '<div class="list"><div class="empty">The checks are fine; this page just couldn\'t load their results. Try again in a minute.</div></div>';
+    }
+    $("updated").textContent = "loaded " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/issues?state=all&labels=status&per_page=8`, { headers: { Accept: "application/vnd.github+json" } });
+      const issues = r.ok ? (await r.json()).filter((i) => !i.pull_request) : null;
+      $("incidents").innerHTML = issues === null ? '<div class="empty">Incidents couldn\'t be loaded right now.</div>'
+        : issues.length === 0 ? `<div class="empty"><span class="ico">${svg("check")}</span><div><div class="t" style="color:var(--fg);font-weight:600">No incidents so far.</div><div class="d">Frank's been behaving. If anything goes down, it's logged here automatically.</div></div></div>`
+        : issues.map((i) => {
+            const open = i.state === "open";
+            const mins = !open && i.closed_at ? Math.max(1, Math.round((new Date(i.closed_at) - new Date(i.created_at)) / 60000)) : null;
+            const title = i.title.replace(/^[🛑🟥🟨🟩✅⚠️\s]+/u, "");
+            return `<a class="inc" href="${esc(i.html_url)}"><span class="ico" style="color:var(--${open ? "danger" : "good"})">${svg(open ? "alert" : "check")}</span>
+              <div><div class="t">${esc(title)}</div><div class="d">${open ? "Ongoing, we're on it" : `Resolved · lasted ${mins >= 60 ? Math.round(mins / 6) / 10 + " h" : mins + " min"}`}</div></div>
+              <span class="when">${ago(i.created_at)}</span></a>`;
+          }).join("");
+    } catch { $("incidents").innerHTML = '<div class="empty">Incidents couldn\'t be loaded right now.</div>'; }
+  }
+
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    period = b.dataset.p;
+    document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    render();
+  }));
+  const tip = $("tip");
+  document.addEventListener("pointerover", (e) => {
+    const t = e.target.closest("[data-tip]");
+    if (!t) { tip.classList.remove("on"); return; }
+    tip.textContent = t.dataset.tip;
+    const r = t.getBoundingClientRect(), w = tip.offsetWidth;
+    tip.style.left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)) + "px";
+    tip.style.top = r.top - 38 + "px";
+    tip.classList.add("on");
+  });
+  addEventListener("resize", () => render());
+  load();
+  setInterval(load, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
